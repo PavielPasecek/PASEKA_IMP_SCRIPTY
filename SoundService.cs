@@ -24,14 +24,20 @@ public class SoundService : MonoBehaviour
 
     public void PlayMusic(bool isBoss)
     {
-        BattleMusic.Stop();
-        BattleMusic.volume = 0.5f;
-        BattleMusic.resource = isBoss ? BossMusicClip : BattleMusicClip;
-        BattleMusicStart.Play();
+        BattleMusic.Stop(); // vypne hudbu, pokud hraje
+        BattleMusic.volume = 0.5f; // nastaví hlasitost
+        // vybere správnou hudbu, pokud je souboj bossfight
+        BattleMusic.resource = isBoss ? BossMusicClip : BattleMusicClip; 
         if (BattleMusic.resource && BattleMusicStart.resource && !isBoss)
+        {
+            // spustí začátek hudby
+            BattleMusicStart.Play();
+            // připraví a spustí hudební smyčku, po skončení začátku
             BattleMusic.PlayScheduled(AudioSettings.dspTime + BattleMusicStart.clip.length);
+        }
         else
         {
+            // ihned přehraje smyčku, pokud neexistuje začátek skladby
             BattleMusic.Play();
         }
     }
