@@ -33,6 +33,7 @@ public class PlayerController : MonoBehaviour
     public GameObject menu;
     public TMP_Text text;
     public GameObject StopMenu;
+
     bool GameStopped = false;
 
     float yawChange;
@@ -76,11 +77,15 @@ public class PlayerController : MonoBehaviour
         CharacterRig.transform.position = transform.position + Vector3.down;
         if (move.magnitude > 0.03f)
         {
-            CharacterRig.transform.rotation = Quaternion.Slerp(CharacterRig.transform.rotation, Quaternion.LookRotation(move), Time.deltaTime * 15); 
+            CharacterRig.transform.rotation = 
+                Quaternion.Slerp(CharacterRig.transform.rotation, 
+                Quaternion.LookRotation(move), 
+                Time.deltaTime * 15); 
             // otočení postavy směrem chození
         }
         move = move.normalized; // normalizace pohybum aby při diagonálním chození nebyla postava rychlejší
-        Vector3 velocity = moveSpeed * (DungeonAnimations ? 1 : 0.6f) * move + Vector3.up * yVelocity;  // nastavení rychlosti
+        // nastavení rychlosti
+        Vector3 velocity = moveSpeed * (DungeonAnimations ? 1 : 0.6f) * move + Vector3.up * yVelocity;  
         controller.Move(velocity * Time.deltaTime);
         animator.SetFloat("Speed", inputMagnitude); // animace chození
         CharacterRig.GetComponent<Animations>().speed = inputMagnitude; // přeposlání rychlosti (pro animace)
@@ -104,7 +109,8 @@ public class PlayerController : MonoBehaviour
         {
             if (hit.distance < cameraDistance)
             {
-                Position = targetPivot - (rotation * Vector3.forward * (hit.distance - 0.6f)); // pokud kamera narazí na objekt, přiblíží se ke hráčovi
+                // pokud kamera narazí na objekt, přiblíží se ke hráčovi
+                Position = targetPivot - (rotation * Vector3.forward * (hit.distance - 0.6f)); 
             }
         }
         MainCamera.transform.position = Position;
@@ -131,6 +137,7 @@ public class PlayerController : MonoBehaviour
             Time.timeScale = 0f;
             if (Input.GetKeyDown(KeyCode.M))
             {
+                Time.timeScale = 1f;
                 SceneManager.LoadScene(0);
             }
         }
@@ -159,4 +166,7 @@ public class PlayerController : MonoBehaviour
         yawChange = look.x;
         pitchChange = look.y;
     }
+
+
+
 }
