@@ -1,158 +1,318 @@
-using System;
+using NUnit.Framework;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+
 [System.Serializable]
-public enum Postavy
+public class SceneDialog
 {
-    Maki,
-    Amma,
-    Reno,
-    Gruno
+    public GameObject actor; // momentální postava v dialogu
+    public string Text; // text který říká
+    public string ActorName; // jméno postavy v dialogu
+    public int DialogIconNum; // jakou ikonku má postava ukazovat
+    public Vector3 CameraPos; // pozice kamery
+    public Vector3 CameraLook; // směr kamery 
+    public bool AnimationTrigger; // pokud má přehrát animaci na postavě
+    public int SpecialIndex; // pro speciální efekty
+    public bool ChangePos; // pozice
+    public Vector3 Position;
+    public bool ChangeRot; // rotace
+    public Vector3 Rotation;
 }
 [System.Serializable]
-public class DialogFace
+public class Scene
 {
-    public Sprite Base; // základní sprite postavy
-    public Sprite Eyes; // oči postavy
-    public Sprite Eyebrows; // obočí postavy
-    public Sprite Mouth; // pusa postavy
-    public Sprite TalkingMouth; // animační snímek otevřené pusy
+    public int MusicIndex; // jaká hudba má hrát
+    public string AnimationLayer; // jméno animační vrstvy
+    public List<GameObject> actors; // všechny modely postav ve scéně
+    public List<SceneDialog> dialogList; // všechny dialogy
+    public int NextPartIndex; // co se má stát po cutscéně
+    public GameObject NextPart;
 }
-/*
- Maki - Normální 0
-    Smutný 1 
-    Naštvaný 2  
-    Nechápající 3
-    Konfidentní 4
-    Šťastný 5
-    NevimNeco 6 
-    Vyděšený 7
- */
-public class DialogScript : MonoBehaviour
+
+
+public class CutsceneService : MonoBehaviour
 {
+    public List<Scene> scenes; // list všech cutscén ve scéně
+    public DialogScript Dialog; // Dialogové okno
+    public Image Transition; // přechod (černá barva)
+    bool isDialogPlaying = false; // pokud hraje dialog
+    int DialogIndex = 0; // kolikátý dialog hraje
+    int SceneIndex = 0; // kolikátá scéna
+
+    float transitionTime = 0f;
+    bool IsTransition = true;
+    bool IsDialogEnding = false;
+    bool DoSomethingAfterTransition = false;
+
+    public GameObject FightUI;
+
+    public Camera mainCamera;
+
+    float menuTime = 0f;
+
+    public SoundService soundService;
+
+    public int StartCutscene = -1;
+    public int CollisionCutscene = -1;
+    public SpecialEffectsService specialEffectService;
+
+    PlayerController playerscript;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    
-    public TMP_Text TextDialogu;
-    public TMP_Text JmenoPostavy;
-    float letterTime = 0f;
-    int zpravaIndex = 0;
-    string MomentalniZprava;
-
-    public GameObject DialogBody;
-    public GameObject DialogEyes;
-    public GameObject DialogEyebrows;
-    public GameObject DialogShadow;
-    public GameObject DialogMouth;
-    public CutsceneService CS;
-    Animations currentActor;
-
-    public List<DialogFace> Faces;
-
-    bool AnimateMouth = false;
-
-    int StoredIndex;
-
-    public void Dialog(string jmeno,string zprava, int obrazek)
-    {
-        zpravaIndex = 0;
-        JmenoPostavy.text = jmeno;
-        MomentalniZprava = zprava;
-        NactiObrazekPostavy(obrazek);
-    }
-    public void Dialog3DAnimation(Animations actor)
-    {
-        currentActor = actor;
-    }
     void Start()
     {
-
-    }
-    private void NactiObrazekPostavy(int index)
-    {
-        if (index > Faces.Count - 1 || index < 0) // pokud index neexistuje, vykreslí se prázdný sprite 16
+        if (StartCutscene != -1)
         {
-            index = 16;
+            PlayCutscene(StartCutscene);
         }
-        DialogBody.GetComponent<Image>().sprite = Faces[index].Base;
-        DialogShadow.GetComponent<Image>().sprite = Faces[index].Base;
-        DialogEyebrows.GetComponent<Image>().sprite = Faces[index].Eyebrows;
-        DialogEyes.GetComponent<Image>().sprite = Faces[index].Eyes;
-        DialogMouth.GetComponent<Image>().sprite = Faces[index].Mouth;
-        StoredIndex = index; // uloží index
-        
-
+        else
+        {
+            PlayDarkIn();
+        }
     }
+
     // Update is called once per frame
     void Update()
     {
-        AnimateMouth = MomentalniZprava != null && zpravaIndex < MomentalniZprava.Length; // určuje, jestli má animovat ústa
-        if (MomentalniZprava != null && zpravaIndex < MomentalniZprava.Length) // pokud momentální text existuje a není už vypsaný
+        if (IsTransition)
         {
-            if (letterTime <= 0f) // letterTime označuje čas na vypsání každého písmena dialogu
+            if (isDialogPlaying)
             {
-                CS.PlayTalkSound(); // přehraje zvuk
-                if (MomentalniZprava[zpravaIndex] == '.') // tečky mají nejdelší čas výpisu
+                if (transitionTime > 0)
                 {
-                    letterTime = 0.2f;
+                    transitionTime -= Time.deltaTime;
+                    Transition.color = new Color(0, 0, 0, transitionTime);
+                    Transition.gameObject.SetActive(true);
                 }
-                else if (MomentalniZprava[zpravaIndex] == ',') // čárky o polovinu menší
+                else
                 {
-                    letterTime = 0.1f;
+                    Transition.gameObject.SetActive(false);
+                    if (DoSomethingAfterTransition)
+                    {
+                        LoadDialog();
+                    }
                 }
-                else // všechna ostatní písmena se vypisují normální rychlostí
+            }
+            else if (IsDialogEnding)
+            {
+                if (transitionTime > 0)
                 {
-                    letterTime = 0.05f;
+                    transitionTime -= Time.deltaTime;
+                    Transition.color = new Color(0, 0, 0,1 - transitionTime);
+                    Transition.gameObject.SetActive(true);
                 }
-                TextDialogu.text = MomentalniZprava.Substring(0,zpravaIndex + 1); // vypíše momentální část dialogu
-                zpravaIndex++;
+                else
+                {
+                    if (DoSomethingAfterTransition)
+                    {
+                        EndCutscene();
+                    }
+                }
             }
         }
-        if (letterTime > 0f) // odpočítává čas
+        if (Input.GetKey(KeyCode.M) && Dialog.gameObject.activeInHierarchy)
         {
-            letterTime -= Time.deltaTime;
-        }
-        if (StoredIndex >= 0) // pokud existuje konkrétní portrét
-        {
-            bool openMouth = Time.time * 5 % 2 > 1; // přepíná zhruba 3x za sekundu
-            if (AnimateMouth) // pokud má animovat ústa
+            menuTime += Time.deltaTime;
+            if (menuTime > 2)
             {
-                if (currentActor) // pokud existuje 3D model postavy
-                {
-                    currentActor.Talk(openMouth, StoredIndex); // otevře / zavře ústa u 3D modelu
-                }
-                // to samé u portrétu
-                DialogMouth.GetComponent<Image>().sprite = openMouth ? Faces[StoredIndex].Mouth : Faces[StoredIndex].TalkingMouth;
-            }
-            else
-            {
-                if (currentActor)
-                {
-                    currentActor.Talk(false, StoredIndex); // vykreslí 3D postavě zavřená ústa
-                }
-                DialogMouth.GetComponent<Image>().sprite = Faces[StoredIndex].Mouth; // to samé vykreslí portrétu
+                SceneManager.LoadScene(0);
             }
         }
-        if (Input.GetKeyDown(KeyCode.E) && MomentalniZprava != null) // přepne na další zprávu
+        else
         {
-            Next();
+            menuTime = 0f;
         }
+    }
+    void TurnOffCamera()
+    {
+        mainCamera.gameObject.SetActive(false);
+        Transition.gameObject.SetActive(false);
+    }
+    void TurnOffCameraAfterTime(float i)
+    {
+        Invoke("TurnOffCamera", i);
+    }
+    void EndCutscene()
+    {
+        if (IsDialogEnding)
+        {
+            Scene scene = scenes[SceneIndex];
+            IsDialogEnding = false;
+            print("konec cutsceny");
+            if (scene.NextPartIndex == 0) // Nechá po scéně hráče ovládat postavu
+            {
+                TurnOffCamera();
+                if (scene.NextPart != null)
+                {
+                    PlayDarkIn();
+                    playerscript = scene.NextPart.GetComponent<PlayerController>();
+                    playerscript.MainCamera.gameObject.SetActive(true);
+                    Cursor.lockState = CursorLockMode.Locked;
+                    playerscript.isInFight = false;
+                    FightUI.SetActive(true);
+
+                }
+            }
+            else if (scene.NextPartIndex == 1) // Spustí po scéně souboj
+            {
+                TurnOffCameraAfterTime(1.7f);
+                scene.NextPart.GetComponent<FightHandler>().StartFight();
+                FightUI.SetActive(true);
+            }
+            else if (scene.NextPartIndex >= 10) // Spustí po cutséně další scénu, index scény je NextPartIndex - 10
+            {
+                SceneManager.LoadScene(scene.NextPartIndex - 10);
+            }
+        }
+    }
+    void EndDialog()
+    {
+        print("dialog ending");
+        DoSomethingAfterTransition = true;
+        isDialogPlaying = false;
+        IsDialogEnding = true;
+        IsTransition = true;
+        transitionTime = 1f;
+        soundService.StopVoices();
+        Dialog.gameObject.SetActive(false);
+    }
+    void LoadDialog()
+    {
+        IsTransition = false;
+        Dialog.gameObject.SetActive(true);
+        Scene scene = scenes[SceneIndex];
+        if (scene.dialogList.Count - 1 < DialogIndex)
+        {
+            EndDialog();
+            return;
+        }
+        Cursor.lockState = CursorLockMode.None;
+        SceneDialog currentDialog = scene.dialogList[DialogIndex];
+        if (currentDialog == null) return;
+        mainCamera.transform.position = currentDialog.CameraPos;
+        mainCamera.transform.LookAt(currentDialog.CameraLook);
+        if (currentDialog.ChangePos)
+        {
+            currentDialog.actor.transform.localPosition = currentDialog.Position;
+        }
+        if (currentDialog.ChangeRot)
+        {
+            currentDialog.actor.transform.rotation = Quaternion.Euler(currentDialog.Rotation);
+        }
+        if (currentDialog.SpecialIndex > 0)
+        {
+            specialEffectService.PlaySpecialScene(currentDialog.SpecialIndex);
+        }
+        if (currentDialog.AnimationTrigger && currentDialog.actor != null)
+        {
+            currentDialog.actor.GetComponent<Animator>().SetTrigger("Next");
+        }
+        Dialog.Dialog(currentDialog.ActorName, currentDialog.Text, currentDialog.DialogIconNum);
+        if (currentDialog.actor)
+        {
+            Animations actorAnimations = currentDialog.actor.GetComponent<Animations>();
+            if (actorAnimations)
+            {
+                Dialog.Dialog3DAnimation(actorAnimations);
+            }     
+        }
+        else
+        {
+            Dialog.Dialog3DAnimation(null);
+        }
+    }
+    void PrepareDialog()
+    {
+        FightUI.SetActive(false);
+        Scene scene = scenes[SceneIndex];
+        SceneDialog currentDialog = scene.dialogList[DialogIndex];
+        mainCamera.gameObject.SetActive(true);
+        mainCamera.transform.position = currentDialog.CameraPos;
+        mainCamera.transform.LookAt(currentDialog.CameraLook);
+        foreach (GameObject actor in scene.actors)
+        {
+            if (actor != null)
+            {
+                actor.SetActive(true);
+                if (actor.GetComponent<Animator>())
+                {
+                    for (int i = 0; i < actor.GetComponent<Animator>().layerCount; i++)
+                    {
+                        actor.GetComponent<Animator>().SetLayerWeight(i,0);
+                    }
+                    actor.GetComponent<Animator>().SetLayerWeight(actor.GetComponent<Animator>().GetLayerIndex(scene.AnimationLayer), 1);
+                }
+            }
+        }
+    }
+    public void PlayCutscene(int sceneIndex)
+    {
+        if (sceneIndex >= scenes.Count)
+        {
+            return;
+        }
+        transitionTime = 3f;
+        isDialogPlaying = true;
+        DoSomethingAfterTransition = true;
+        DialogIndex = 0;
+        SceneIndex = sceneIndex;
+        PrepareDialog();
+    }
+
+    public void PlayDark()
+    {
+        isDialogPlaying = false;
+        IsDialogEnding = true;
+        IsTransition = true;
+        transitionTime = 2f;
+        DoSomethingAfterTransition = false;
+    }
+    public void PlayDarkIn()
+    {
+        isDialogPlaying = true;
+        IsDialogEnding = false;
+        IsTransition = true;
+        transitionTime = 2f;
+        DoSomethingAfterTransition = false;
     }
 
     public void Next()
     {
-        if (CS)
+        if (isDialogPlaying && !IsTransition)
         {
-            if (!AnimateMouth)
+            DialogIndex++;
+            LoadDialog();
+        }
+    }
+
+    public void PlayTalkSound()
+    {
+        soundService.PlayTalkSound();
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.gameObject.tag == "Player")
+        {
+            GameObject player = other.gameObject;
+            playerscript = player.GetComponent<PlayerController>();
+            if (!playerscript.isInFight)
             {
-                CS.Next();
-            }
-            else
-            {
-                zpravaIndex = MomentalniZprava.Length - 2;
+                gameObject.GetComponent<Collider>().enabled = false;
+                playerscript.GoInFight();
+                PlayDark();
+                Invoke("PlayCollisionCutscene", 4f);
             }
         }
     }
 
+    void PlayCollisionCutscene()
+    {
+        PlayCutscene(CollisionCutscene);
+        if (playerscript != null)
+        {
+            playerscript.MainCamera.gameObject.SetActive(false);
+        }
+    }
 }
