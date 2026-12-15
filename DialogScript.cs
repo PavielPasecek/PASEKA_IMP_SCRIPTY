@@ -88,7 +88,8 @@ public class DialogScript : MonoBehaviour
     void Update()
     {
         AnimateMouth = MomentalniZprava != null && zpravaIndex < MomentalniZprava.Length; // určuje, jestli má animovat ústa
-        if (MomentalniZprava != null && zpravaIndex < MomentalniZprava.Length) // pokud momentální text existuje a není už vypsaný
+        // pokud momentální text existuje a není už vypsaný
+        if (MomentalniZprava != null && zpravaIndex < MomentalniZprava.Length)
         {
             if (letterTime <= 0f) // letterTime označuje čas na vypsání každého písmena dialogu
             {
@@ -105,7 +106,8 @@ public class DialogScript : MonoBehaviour
                 {
                     letterTime = 0.05f;
                 }
-                TextDialogu.text = MomentalniZprava.Substring(0,zpravaIndex + 1); // vypíše momentální část dialogu
+                // vypíše momentální část dialogu
+                TextDialogu.text = MomentalniZprava.Substring(0,zpravaIndex + 1);
                 zpravaIndex++;
             }
         }
@@ -150,7 +152,7 @@ public class DialogScript : MonoBehaviour
             }
             else
             {
-                zpravaIndex = MomentalniZprava.Length - 2;
+                zpravaIndex = MomentalniZprava.Length - 1;
             }
         }
     }
