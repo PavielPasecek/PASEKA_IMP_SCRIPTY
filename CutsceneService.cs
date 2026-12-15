@@ -24,6 +24,7 @@ public class SceneDialog
 public class Scene
 {
     public int MusicIndex; // jaká hudba má hrát
+    public string AnimationLayer; // jméno animační vrstvy
     public List<GameObject> actors; // všechny modely postav ve scéně
     public List<SceneDialog> dialogList; // všechny dialogy
     public int NextPartIndex; // co se má stát po cutscéně
@@ -48,6 +49,8 @@ public class CutsceneService : MonoBehaviour
     public GameObject FightUI;
 
     public Camera mainCamera;
+
+    float menuTime = 0f;
 
     public SoundService soundService;
 
@@ -108,6 +111,18 @@ public class CutsceneService : MonoBehaviour
                 }
             }
         }
+        if (Input.GetKey(KeyCode.M) && Dialog.gameObject.activeInHierarchy)
+        {
+            menuTime += Time.deltaTime;
+            if (menuTime > 2)
+            {
+                SceneManager.LoadScene(0);
+            }
+        }
+        else
+        {
+            menuTime = 0f;
+        }
     }
     void TurnOffCamera()
     {
@@ -135,6 +150,8 @@ public class CutsceneService : MonoBehaviour
                     playerscript.MainCamera.gameObject.SetActive(true);
                     Cursor.lockState = CursorLockMode.Locked;
                     playerscript.isInFight = false;
+                    FightUI.SetActive(true);
+
                 }
             }
             else if (scene.NextPartIndex == 1) // Spustí po scéně souboj
@@ -177,7 +194,7 @@ public class CutsceneService : MonoBehaviour
         mainCamera.transform.LookAt(currentDialog.CameraLook);
         if (currentDialog.ChangePos)
         {
-            currentDialog.actor.transform.position = currentDialog.Position;
+            currentDialog.actor.transform.localPosition = currentDialog.Position;
         }
         if (currentDialog.ChangeRot)
         {
@@ -186,6 +203,10 @@ public class CutsceneService : MonoBehaviour
         if (currentDialog.SpecialIndex > 0)
         {
             specialEffectService.PlaySpecialScene(currentDialog.SpecialIndex);
+        }
+        if (currentDialog.AnimationTrigger && currentDialog.actor != null)
+        {
+            currentDialog.actor.GetComponent<Animator>().SetTrigger("Next");
         }
         Dialog.Dialog(currentDialog.ActorName, currentDialog.Text, currentDialog.DialogIconNum);
         if (currentDialog.actor)
@@ -214,6 +235,14 @@ public class CutsceneService : MonoBehaviour
             if (actor != null)
             {
                 actor.SetActive(true);
+                if (actor.GetComponent<Animator>())
+                {
+                    for (int i = 0; i < actor.GetComponent<Animator>().layerCount; i++)
+                    {
+                        actor.GetComponent<Animator>().SetLayerWeight(i,0);
+                    }
+                    actor.GetComponent<Animator>().SetLayerWeight(actor.GetComponent<Animator>().GetLayerIndex(scene.AnimationLayer), 1);
+                }
             }
         }
     }
