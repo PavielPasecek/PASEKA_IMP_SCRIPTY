@@ -16,7 +16,8 @@ public class QTE : MonoBehaviour
     public GameObject TriQTEButton1;
     public GameObject TriQTEButton2;
     public GameObject TriQTEButton3;
-    public Slider TriQTESlider; 
+    public Slider TriQTESlider;
+    public TMP_Text cislo;
 
     int RychleMaxQTE = 3;
     int QTEClickCount = 0;
@@ -58,15 +59,13 @@ public class QTE : MonoBehaviour
         if (QTEStarted)
         {
             momentalniCas += Time.deltaTime;
-            if (!QTEType) // pokud je typ 1 náhodné tlačítko
+            if (!QTEType) // pokud je typ 1 = náhodné tlačítko
             {
-                // animace tlačítka
-                float rychlost = 1 + Mathf.Sin(momentalniCas * 20) * 0.1f;
-                RychleQTECircle.GetComponent<Image>().fillAmount = 1- momentalniCas / RychleMaxQTE;
-                RychleQTECircle.gameObject.transform.localScale = Vector3.one * rychlost;
+                float rychlost = 1 + Mathf.Sin(momentalniCas * 20) * 0.1f; // animace tlačítka
+                RychleQTECircle.GetComponent<Image>().fillAmount = 1- momentalniCas / RychleMaxQTE; // uakazatel času
+                RychleQTECircle.gameObject.transform.localScale = Vector3.one * rychlost; // animace
                 RychleQTEKey.gameObject.transform.parent.transform.localScale = Vector3.one * rychlost;
-                //zjištení vstupu
-                if (Input.GetKeyDown(spravneTlacitko))
+                if (Input.GetKeyDown(spravneTlacitko)) //zjištení vstupu
                 {
                     QTEClickCount++;
                     if (QTEClickCount > RychleMaxQTE * 3) // zjišťujě, jestli byl dosažen dostatek kliknutí
@@ -89,6 +88,7 @@ public class QTE : MonoBehaviour
                 {
                     EndQTE();
                 }
+                cislo.text = (9 - QTEClickCount).ToString();
             }
             else
             {
