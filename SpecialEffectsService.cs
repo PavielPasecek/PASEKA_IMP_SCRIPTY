@@ -5,60 +5,50 @@ public class SpecialEffectsService : MonoBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
-    List<int> Akce;
-    public List<int> AkceCasy;
-    public float time = 0f;
-    int current_index = -1;
+
+    /*1 - otevření portálu, záclony
+    2 - přišel protivník*/
+
     public List<GameObject> effects;
-    void Start()
-    {
-        Akce = new List<int>();
-        /*
-            1 - otevření portálu
-         */
-        AkceCasy = new List<int>() {0,2,5}; // akce jsou od nuly, nultá se ale nepočítá
-    }
 
-    // Update is called once per frame
-    void Update()
+
+    void VykonatAkci(int current_index)
     {
-        if (Akce.Count > 0)
+        switch (current_index)
         {
-            VykonatAkci();
-            Cas();
-        }
-    }
+            case 1:
+                effects[0].GetComponent<Animator>().SetTrigger("Play");
+                break;
+            case 2:
+                effects[1].GetComponent<Animator>().SetTrigger("Play");
+                break;
+            case 3:
+                effects[2].GetComponent<Animator>().SetTrigger("Play");
+                break;
+            case 4:
+                foreach (Transform g in effects[1].transform)
+                {
+                    g.gameObject.GetComponent<Animator>().SetTrigger("Play");
+                }
+                break;
+            case 5:
+                effects[2].GetComponent<Animator>().SetTrigger("Play");
+                break;
+            case 6:
+                effects[3].GetComponent<Animator>().SetTrigger("Play");
+                break;
+            case 7:
+                effects[4].GetComponent<Animator>().SetTrigger("Play");
+                break;
+            case 8:
+                effects[5].GetComponent<AudioSource>().Stop();
+                break;
 
-    void Cas()
-    {
-        if (time > 0f)
-        {
-            time -= Time.deltaTime;
-            if (time < 0f)
-            {
-                Akce.RemoveAt(0);
-            }
-        }
-    }
-
-    void VykonatAkci()
-    {
-        if (Akce[0] != current_index)
-        {
-            current_index = Akce[0];
-            time = AkceCasy[current_index];
-            switch (current_index)
-            {
-                case 1:
-                    effects[0].GetComponent<Animator>().SetTrigger("Play");
-                    break;
-
-            }
         }
     }
 
     public void PlaySpecialScene(int index)
     {
-        Akce.Add(index);
+        VykonatAkci(index);
     }
 }
