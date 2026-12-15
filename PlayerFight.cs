@@ -84,7 +84,8 @@ public class PlayerFight : MonoBehaviour
     public void TakeDamage(int attackindex, int lvl,StatusEfekt StatusEffect)
     {
         float sanceNaNetrefu = StatusEffect == StatusEfekt.Slepota ? 1f : 0;
-        if (Random.value + sanceNaNetrefu > FightAttackHandler.GetPresnost(attackindex)) // možnost vyhnutí, pokud je protivníkův útok nepřesný
+        // možnost vyhnutí, pokud je protivníkův útok nepřesný
+        if (Random.value + sanceNaNetrefu > FightAttackHandler.GetPresnost(attackindex))
         {
             if (FightAttackHandler.GetDamage(attackindex) > 0)
             {
@@ -92,7 +93,8 @@ public class PlayerFight : MonoBehaviour
             }
             return;
         }
-        if (Random.value + sanceNaNetrefu > FightAttackHandler.GetStatusChance(attackindex)) // možnost vyhnutí se statusu, pokud útok neubírá životy a status se nepovedl
+        // možnost vyhnutí se statusu, pokud útok neubírá životy a status se nepovedl
+        if (Random.value + sanceNaNetrefu > FightAttackHandler.GetStatusChance(attackindex))
         {
             if (FightAttackHandler.GetDamage(attackindex) == 0)
             {
@@ -107,7 +109,8 @@ public class PlayerFight : MonoBehaviour
         float gu = Guard ? 0.7f : 1; // pokud se brání, dostane pouze 70% poškození
         int damage = FightAttackHandler.GetDamage(attackindex);
         //int vypocet = Mathf.RoundToInt((damage + (damage * (lvl * 0.2f))) * gu); // starý výpočet poškození
-        int vypocet = Mathf.RoundToInt(Mathf.Pow((Mathf.Abs((float)damage) / 10f),(1+ (float)lvl / 20f)) * gu); // výpočet poškození
+        // nový výpočet poškození
+        int vypocet = Mathf.RoundToInt(Mathf.Pow((Mathf.Abs((float)damage) / 10f),(1+ (float)lvl / 20f)) * gu);
         if (damage != 0)
         {
             CurrentHP -= vypocet * (damage / Mathf.Abs(damage)); // přidá výpočtu záporné znaménko, pokud útok léčí
@@ -273,7 +276,7 @@ public class PlayerFight : MonoBehaviour
     }
     public void RegenerateStamina() // regenerace energie při bránění
     {
-        Stamina += Mathf.Clamp(5,0,MaxStamina);
+        Stamina = Mathf.Clamp(Stamina + 5,0,MaxStamina);
     }
     void Efekt(Color barva, string text, float cas) // spouští efekt
     {
