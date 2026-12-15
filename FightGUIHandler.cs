@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -58,10 +59,28 @@ public class FightGUIHandler : MonoBehaviour
     public GameObject CharIcons;
     private Animator CharIconAnims;
 
+    public GameObject DebugMenu;
 
-    void Start()
+    static int RozliseniIndex = 0;
+    static int FullscreenMode = 0;
+    public static int FPS = 60;
+    static float Hlasitost = 1f;
+
+    bool update = false;
+
+    float menutime = 0f;
+
+    List<Vector2Int> rozliseni = new List<Vector2Int>()
     {
-        Application.targetFrameRate = 60;
+        new Vector2Int(1920,1080),
+        new Vector2Int(1280,720),
+        new Vector2Int(854,480),
+        new Vector2Int(640,360),
+        new Vector2Int(2560,1440),
+    };
+void Start()
+    {
+        Application.targetFrameRate = FPS;
         Teammates = new List<GameObject>();
         Enemies = new List<GameObject>();
         UpdateUI();
@@ -87,11 +106,13 @@ public class FightGUIHandler : MonoBehaviour
     }
     void HideCharIcons()
     {
+        CharIcons.SetActive(true);
         CharIconAnims.SetBool("Down", true);
         CharIconAnims.SetBool("Up", false);
     }
     void ShowCharIcons()
     {
+        CharIcons.SetActive(true);
         CharIconAnims.SetBool("Down", false);
         CharIconAnims.SetBool("Up", true);
     }
@@ -119,7 +140,8 @@ public class FightGUIHandler : MonoBehaviour
             Info.SetActive(false);
             HideCharIcons();
         }
-        else if (currentState == MenuState.Pripraveno || currentState == MenuState.VyberCile) // nechá hráče vybrat cíl a následně provést útok
+        // nechá hráče vybrat cíl a následně provést útok
+        else if (currentState == MenuState.Pripraveno || currentState == MenuState.VyberCile) 
         {
             ShowCharIcons();
             Info.SetActive(true);
@@ -364,7 +386,18 @@ public class FightGUIHandler : MonoBehaviour
                 Back();
             }
         }
-
+        if (currentState == MenuState.PotvrzeniGuard)
+        {
+            if (tlacitko == 'e')
+            {
+                CurrentFight.GetComponent<FightHandler>().PlayerChoseAttack(-1, false, 0, ActiveCharacter);
+                EndTurn();
+            }
+            else if (tlacitko == 'q')
+            {
+                Back();
+            }
+        }
     }
     
     public void GuardConfirmYes() // pokud se místo útoku chceme bránit
@@ -555,11 +588,117 @@ public class FightGUIHandler : MonoBehaviour
     }
     public void Defeat()
     {
-        CharIcons.SetActive(false);
+        DisableCharIcons();
         GameOverButtons.SetActive(true);
     }
     public void HideStartAnimation() // po 0.2 vteřiny skryje intro animaci
     {
         Invoke("Hide",0.2f);
+    }
+
+    public void DisableCharIcons()
+    {
+        CharIcons.SetActive(false);
+    }
+
+    private void Update()
+    {
+        DebugMenuManager(Input.GetKey(KeyCode.LeftShift));
+        if ((Input.GetKey(KeyCode.M) || Input.GetKey(KeyCode.Escape)) && isInFight)
+        {
+            menutime += Time.deltaTime;
+            if (menutime > 1)
+            {
+                SceneManager.LoadScene(0);
+            }
+        }
+        else
+        {
+            menutime = 0f;
+        }
+    }
+    void DebugMenuManager(bool show)
+    {
+        DebugMenu.SetActive(show);
+        if (show)
+        {
+            DebugMenu.transform.Find("FPS").GetComponent<TMP_Text>().text = "Maximální framerate: " + Application.targetFrameRate + "FPS";
+            DebugMenu.transform.Find("Vyska").GetComponent<TMP_Text>().text = Screen.height + "px";
+            DebugMenu.transform.Find("Sirka").GetComponent<TMP_Text>().text = Screen.width + "px";
+            DebugMenu.transform.Find("Monitor").GetComponent<TMP_Text>().text = "Obrazovka: " + Screen.currentResolution.ToString();
+            DebugMenu.transform.Find("Fullscreen").GetComponent<TMP_Text>().text = "Fullscreen: " + Screen.fullScreenMode.ToString();
+            DebugMenu.transform.Find("Scena").GetComponent<TMP_Text>().text = "Scéna: " + SceneManager.GetActiveScene().name + " (" + SceneManager.GetActiveScene().buildIndex + ")";
+            FullScreenMode fsm = FullScreenMode.FullScreenWindow;
+            if (Input.GetKeyDown(KeyCode.I))
+            {
+                FPS += 10;
+                update = true;
+            }
+            if (Input.GetKeyDown(KeyCode.O))
+            {
+                FPS -= 10;
+                update = true;
+            }
+            if (Input.GetKeyDown(KeyCode.K))
+            {
+                FullscreenMode++;
+                if (FullscreenMode >= 4)
+                    FullscreenMode = 0;
+                update = true;
+
+            }
+            if (Input.GetKeyDown(KeyCode.M))
+            {
+                Hlasitost += 0.05f;
+                AudioListener.volume = Hlasitost;
+                Hlasitost = Mathf.Clamp(Hlasitost,0f,1f);
+            }
+            if (Input.GetKeyDown(KeyCode.N))
+            {
+                Hlasitost -= 0.05f;
+                AudioListener.volume = Hlasitost;
+                Hlasitost = Mathf.Clamp(Hlasitost,0f,1f);
+            }
+
+            switch (FullscreenMode)
+            {
+                case 0:
+                    {
+                        fsm = FullScreenMode.FullScreenWindow;
+                        break;
+                    }
+                case 1:
+                    {
+                        fsm = FullScreenMode.ExclusiveFullScreen;
+                        break;
+                    }
+                case 2:
+                    {
+                        fsm = FullScreenMode.MaximizedWindow;
+                        break;
+                    }
+                case 3:
+                    {
+                        fsm = FullScreenMode.Windowed;
+                        break;
+                    }
+
+            }
+            if (Input.GetKeyDown(KeyCode.L))
+            {
+                RozliseniIndex++;
+                if (RozliseniIndex >= rozliseni.Count)
+                    RozliseniIndex = 0;
+                update = true;
+            }
+            if (update)
+            {
+                Screen.SetResolution(rozliseni[RozliseniIndex].x, rozliseni[RozliseniIndex].y, fsm);
+                FPS = Mathf.Clamp(FPS, 20, 120);
+                Application.targetFrameRate = FPS;
+                update = false;
+            }
+        }
+
     }
 }
