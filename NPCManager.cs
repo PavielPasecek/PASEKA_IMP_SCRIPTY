@@ -41,6 +41,9 @@ public class NPCManager : MonoBehaviour
                 case 6:
                     animator.Play("PhoneWalk2");
                     break;
+                case 7:
+                    animator.Play("Scared");
+                    break;
                 default:
                     animator.Play("Idle");
                     break;
