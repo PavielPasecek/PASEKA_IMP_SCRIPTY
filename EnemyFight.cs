@@ -76,7 +76,7 @@ public class EnemyFight : MonoBehaviour
             }
             case TypEnemaku.Yellow:
             {
-                    MaxHP = Mathf.RoundToInt(8 * Mathf.Pow((1.05f), (Level - 1)));
+                    MaxHP = Mathf.RoundToInt(5 * Mathf.Pow((1.05f), (Level - 1)));
                     break;
             }
             case TypEnemaku.Violet:
