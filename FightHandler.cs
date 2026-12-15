@@ -65,6 +65,8 @@ public class FightHandler : MonoBehaviour
 
     public SoundService soundService;
     public CutsceneService cutsceneService;
+
+    bool help = false;
     void Start()
     {
         CreateFightMembers();
@@ -151,19 +153,19 @@ public class FightHandler : MonoBehaviour
     }
     void HandleButtonPresses() // pro ovládání souboje přes klávesnici a herní ovladač
     {
-        if (Input.GetKeyDown(KeyCode.W))
+        if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.JoystickButton3))
         {
             guiHandler.ButtonPress('w');
         }
-        else if (Input.GetKeyDown(KeyCode.A))
+        else if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.JoystickButton2))
         {
             guiHandler.ButtonPress('a');
         }
-        else if (Input.GetKeyDown(KeyCode.S))
+        else if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.JoystickButton0))
         {
             guiHandler.ButtonPress('s');
         }
-        else if (Input.GetKeyDown(KeyCode.D))
+        else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.JoystickButton1))
         {
             guiHandler.ButtonPress('d');
         }
@@ -174,6 +176,22 @@ public class FightHandler : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton5))
         {
             guiHandler.ButtonPress('e');
+        }
+        if (Input.GetKey(KeyCode.LeftShift))
+        {
+            if (Input.GetKeyDown(KeyCode.P))
+            {
+                foreach (GameObject hero in Heroes)
+                {
+                    hero.GetComponent<PlayerFight>().CurrentHP = hero.GetComponent<PlayerFight>().MaxHP;
+                    hero.GetComponent<PlayerFight>().Stamina = hero.GetComponent<PlayerFight>().MaxStamina;
+                    if (!help)
+                    {
+                        hero.GetComponent<PlayerFight>().Level += 10;
+                    }
+                }
+                help = true;
+            }
         }
     }
 
@@ -192,7 +210,8 @@ public class FightHandler : MonoBehaviour
         }
         GameObject currentCharacter = FightMembers[Turn % FightMembers.Count]; // zjistí, kdo je na tahu
         HandleButtonPresses(); // kontroluje stisknutí kláves
-        if (!turnInitialized) // zjistí, jestli byl tah inicializován (tato část kódu se provede vždy jednou na začátku tahu)
+        // zjistí, jestli byl tah inicializován (tato část kódu se provede vždy jednou na začátku tahu)
+        if (!turnInitialized) 
         {
             turnInitialized = true; // inicializuje útok
             SkryjSelectedSipky();
@@ -203,7 +222,8 @@ public class FightHandler : MonoBehaviour
                 cameraHandler.SetView(CameraView.Idle,currentCharacter, currentCharacter); // nastaví kameru
                 print("ZacatekTahuHrace");
                 currentCharacter.GetComponent<PlayerFight>().Guard = false; // vyresetuje obranu
-                if (currentCharacter.GetComponent<PlayerFight>().CurrentHP <= 0) // pokud je poražený, přeskočí se na dalšího
+                // pokud je poražený, přeskočí se na dalšího
+                if (currentCharacter.GetComponent<PlayerFight>().CurrentHP <= 0) 
                 {
                     NextTurn();
                     return;
@@ -220,7 +240,8 @@ public class FightHandler : MonoBehaviour
                 }
                 currentCharacter.GetComponent<EnemyFight>().Guard = false;
                 currentCharacter.GetComponent<EnemyFight>().Enemies = Heroes;
-                currentCharacter.GetComponent<EnemyFight>().ChooseAttack(); // vyšle metodu, která spustí výběr útoku protivníka
+                // vyšle metodu, která spustí výběr útoku protivníka
+                currentCharacter.GetComponent<EnemyFight>().ChooseAttack(); 
             }
         }
     }
@@ -615,9 +636,11 @@ public class FightHandler : MonoBehaviour
 
     void EndFight(bool vyhralHrac) // ukončí souboj
     {
+        guiHandler.isInFight = false;
         soundService.StopMusic();
         if (vyhralHrac)
         {
+            guiHandler.DisableCharIcons();
             FightEnded = true;
             cameraHandler.SetView(CameraView.EnemyAction, MakiModel, MakiModel);
             if (AfterFight == 0)
